@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flotabilidad y Principio de Arquímedes — Prof. Ernesto Medeiros</title>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --border-subtle: #d5dde6;
+      --text-main: #1e293b;
+      --text-muted: #526071;
+      --accent-blue: #1a56db;
+      --accent-blue-dark: #103ea8;
+      --accent-teal: #0e7490;
+      --accent-amber: #b45309;
+      --accent-green: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .sim-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      max-width: 1000px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .sim-header {
+      background: linear-gradient(135deg, #0f294a 0%, #1a4b84 100%);
+      color: #ffffff;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sim-header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .sim-header .subtitle {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .badge-course {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    /* Notación vectorial rigurosa en HTML */
+    .vec {
+      display: inline-block;
+      position: relative;
+      font-style: italic;
+      font-weight: 700;
+      line-height: 1.05;
+      padding-top: 0.34em;
+      margin-right: 0.04em;
+    }
+
+    .vec::before {
+      content: "";
+      position: absolute;
+      top: 0.12em;
+      left: 0.03em;
+      right: -0.02em;
+      height: 1.35px;
+      background-color: currentColor;
+    }
+
+    .vec::after {
+      content: "";
+      position: absolute;
+      top: calc(0.12em - 2.2px);
+      right: -0.07em;
+      width: 0;
+      height: 0;
+      border-top: 2.8px solid transparent;
+      border-bottom: 2.8px solid transparent;
+      border-left: 4.8px solid currentColor;
+    }
+
+    .vec-zero {
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .sim-main {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 0;
+    }
+
+    @media (max-width: 820px) {
+      .sim-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-zone {
+      position: relative;
+      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #f4f7fa 100%);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .drag-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .control-panel {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      background-color: #fafbfd;
+    }
+
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .panel-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .panel-card-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #0f294a;
+      margin: 0;
+    }
+
+    .btn-toggle {
+      background: none;
+      border: none;
+      color: var(--accent-blue);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: underline;
+    }
+
+    .density-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .density-value {
+      font-size: 1.24rem;
+      font-weight: 800;
+      color: var(--accent-blue-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .density-si-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .material-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .material-wood {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .material-metal {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: 1px solid #94a3b8;
+    }
+
+    .system-constants {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      color: #334155;
+      line-height: 1.45;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-preset {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-preset:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .btn-reset {
+      width: 100%;
+      margin-top: 9px;
+      padding: 7px 12px;
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn-reset:hover {
+      background: #f1f5f9;
+      border-color: #475569;
+    }
+
+    .readings-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 12px;
+      font-size: 0.81rem;
+      align-items: center;
+    }
+
+    .readings-label {
+      color: var(--text-muted);
+    }
+
+    .readings-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .val-buoyancy { color: #1d4ed8; }
+    .val-weight { color: #1e40af; }
+    .val-normal { color: #047857; }
+
+    .status-banner {
+      margin-top: 9px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .status-float {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-neutral {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-sink {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 0.78rem;
+      color: #334155;
+    }
+
+    .checkbox-list label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent-blue);
+      padding: 8px 10px;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.77rem;
+      color: #334155;
+      line-height: 1.48;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sim-wrapper">
+    <header class="sim-header">
+      <div>
+        <h1>Flotabilidad y Principio de Arquímedes</h1>
+        <div class="subtitle">Simulación interactiva de empuje hidrostático, flotación y densidad en unidades del SI</div>
+      </div>
+      <div class="badge-course">Física · 2.º EMS · Prof. Ernesto Medeiros</div>
+    </header>
+
+    <div class="sim-main">
+      <!-- Zona del Canvas interactivo -->
+      <div class="canvas-zone">
+        <canvas id="simCanvas" width="560" height="455"></canvas>
+        <div class="drag-hint">
+          Usa el deslizador vertical (o los botones) para cambiar la densidad del bloque, o arrástralo con el ratón.
+        </div>
+      </div>
+
+      <!-- Panel lateral de control y análisis -->
+      <aside class="control-panel">
+        <!-- Control de Densidad -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2 class="panel-card-title">Densidad del bloque (&rho;<sub>bloque</sub>)</h2>
+            <span id="materialBadge" class="material-pill material-wood">Madera</span>
+          </div>
+          <div class="density-readout">
+            <span id="densitySIValue" class="density-value">500 kg/m³</span>
+            <span id="densityCGSValue" class="density-si-sub">(0,50 g/cm³)</span>
+          </div>
+
+          <div class="system-constants">
+            <strong>Datos del sistema (SI):</strong><br />
+            Volumen del bloque: <strong>V = 1,00 &times; 10<sup>&minus;4</sup> m³</strong> (100 cm³)<br />
+            Masa del bloque: <strong id="massReadout">m = 0,050 kg</strong> (<span id="massGramsReadout">50 g</span>)<br />
+            Fluido (H<sub>2</sub>O): <strong>&rho;<sub>f</sub> = 1000 kg/m³</strong> &nbsp;|&nbsp; <strong>g = 9,8 m/s²</strong>
+          </div>
+
+          <div class="preset-row">
+            <button type="button" class="btn-preset" data-rho="0.2">Corcho (200 kg/m³)</button>
+            <button type="button" class="btn-preset" data-rho="0.5">Madera (500 kg/m³)</button>
+            <button type="button" class="btn-preset" data-rho="0.9">Hielo (900 kg/m³)</button>
+            <button type="button" class="btn-preset" data-rho="1.0">Equilibrio (1000 kg/m³)</button>
+            <button type="button" class="btn-preset" data-rho="1.5">Plástico denso (1500 kg/m³)</button>
+            <button type="button" class="btn-preset" data-rho="2.0">Metal ligero (2000 kg/m³)</button>
+          </div>
+
+          <button type="button" id="btnReset" class="btn-reset">
+            <span>&#8634;</span> Reiniciar
+          </button>
+        </div>
+
+        <!-- Lecturas cuantitativas -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2 class="panel-card-title">Lectura física (Unidades SI)</h2>
+            <button type="button" id="btnToggleReadings" class="btn-toggle">Ocultar</button>
+          </div>
+          <div id="readingsBody">
+            <div class="readings-grid">
+              <span class="readings-label">Volumen sumergido (V<sub>sum</sub> / V):</span>
+              <span id="submergedReadout" class="readings-val">50 % (0,50 &times; 10<sup>&minus;4</sup> m³)</span>
+
+              <span class="readings-label">Empuje (<span class="vec">B</span>):</span>
+              <span id="buoyancyReadout" class="readings-val val-buoyancy">0,49 N</span>
+
+              <span class="readings-label">Peso (<span class="vec">F</span><sub>g</sub>):</span>
+              <span id="weightReadout" class="readings-val val-weight">0,49 N</span>
+
+              <span class="readings-label">Normal en el fondo (<span class="vec">N</span>):</span>
+              <span id="normalReadout" class="readings-val val-normal">0,00 N</span>
+            </div>
+
+            <div id="statusBanner" class="status-banner status-float">
+              Flotación parcial (<span class="vec">B</span> + <span class="vec">F</span><sub>g</sub> = <span class="vec vec-zero">0</span>)
+            </div>
+
+            <div class="checkbox-list">
+              <label>
+                <input type="checkbox" id="chkVectors" checked />
+                Mostrar vectores de fuerza (<span class="vec">B</span> y <span class="vec">F</span><sub>g</sub>)
+              </label>
+              <label>
+                <input type="checkbox" id="chkNormal" checked />
+                Mostrar fuerza normal (<span class="vec">N</span>) en el fondo
+              </label>
+              <label>
+                <input type="checkbox" id="chkLabels" checked />
+                Etiquetas numéricas en Newton (N) sobre vectores
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modelo físico -->
+        <div class="formula-box">
+          <strong>Principio de Arquímedes:</strong>
+          B = &rho;<sub>fluido</sub> &middot; g &middot; V<sub>sumergido</sub><br />
+          Si &rho;<sub>bloque</sub> &lt; &rho;<sub>fluido</sub>: flota con V<sub>sum</sub> / V = &rho;<sub>bloque</sub> / &rho;<sub>fluido</sub>.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Constantes físicas en el Sistema Internacional (SI)
+      const RHO_WATER_SI = 1000;      // kg/m^3 (1,0 g/cm^3)
+      const BLOCK_VOLUME = 1.0e-4;    // m^3 (100 cm^3)
+      const GRAVITY = 9.8;            // m/s^2
+      const MAX_BUOYANCY_N = RHO_WATER_SI * BLOCK_VOLUME * GRAVITY; // 0,98 N
+
+      // Parámetros físicos normalizados para la cinemática vertical
+      const RHO_WATER_REL = 1.0;
+      const MIN_RHO = 0.2;
+      const MAX_RHO = 2.0;
+
+      // Geometría relativa en unidades de altura de bloque (1.0 = altura del bloque)
+      const VESSEL_DEPTH = 8.6;
+      const BASE_WATER_DEPTH = 6.2;
+      const AREA_RATIO = 0.14;
+
+      // Estado dinámico
+      let rho = 0.5;          // Densidad relativa (0,5 g/cm^3 = 500 kg/m^3)
+      let yBottom = 0;        // Altura de la base del bloque medida desde el fondo del vaso
+      let vy = 0;             // Velocidad vertical
+      let isDraggingBlock = false;
+      let dragOffsetY = 0;
+      let isDraggingSlider = false;
+      let showVectors = true;
+      let showNormal = true;
+      let showVectorLabels = true;
+      let ripples = [];
+      let prevSubmerged = 0.5;
+
+      function getEquilibriumY(density) {
+        if (density < RHO_WATER_REL) {
+          const f = density / RHO_WATER_REL;
+          const hWater = BASE_WATER_DEPTH + f * AREA_RATIO;
+          return hWater - f;
+        } else if (Math.abs(density - RHO_WATER_REL) < 1e-6) {
+          return 3.0;
+        } else {
+          return 0.0;
+        }
+      }
+
+      yBottom = getEquilibriumY(rho);
+
+      // Geometría en píxeles del lienzo
+      const geom = {
+        vesselCenterX: 222,
+        vesselTopY: 42,
+        vesselBottomY: 392,
+        topHalfW: 88,
+        bottomHalfW: 72,
+        perspectiveRy: 14,
+        blockW: 52,
+        blockH: 22,
+        blockDepthX: 11,
+        blockDepthY: -8,
+        sliderX: 486,
+        sliderTopY: 102,
+        sliderBottomY: 332
+      };
+
+      function getPxPerUnit() {
+        return (geom.vesselBottomY - geom.vesselTopY) / VESSEL_DEPTH;
+      }
+
+      function unitToCanvasY(yUnit) {
+        return geom.vesselBottomY - yUnit * getPxPerUnit();
+      }
+
+      function canvasToUnitY(py) {
+        return (geom.vesselBottomY - py) / getPxPerUnit();
+      }
+
+      function getHalfWidthAtY(py) {
+        const t = (py - geom.vesselTopY) / (geom.vesselBottomY - geom.vesselTopY);
+        const clampedT = Math.max(0, Math.min(1, t));
+        return geom.topHalfW + (geom.bottomHalfW - geom.topHalfW) * clampedT;
+      }
+
+      function formatComma(num, decimals) {
+        return num.toFixed(decimals).replace(".", ",");
+      }
+
+      // Dibuja una magnitud vectorial con flecha horizontal centrada sobre la letra principal
+      function drawOverVectorArrow(ctx, x, y, mainChar, color) {
+        const metrics = ctx.measureText(mainChar);
+        const w = metrics.width;
+        const leftX = x + 0.5;
+        const rightX = x + w + 1.5;
+        const arrowY = y - 13.5;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.45;
+        ctx.lineCap = "round";
+
+        // Cuerpo de la flecha
+        ctx.beginPath();
+        ctx.moveTo(leftX, arrowY);
+        ctx.lineTo(rightX, arrowY);
+        ctx.stroke();
+
+        // Punta de flecha derecha
+        ctx.beginPath();
+        ctx.moveTo(rightX + 2.5, arrowY);
+        ctx.lineTo(rightX - 2.2, arrowY - 2.4);
+        ctx.lineTo(rightX - 2.2, arrowY + 2.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Renderiza la etiqueta de fuerza con flecha vectorial sobre el símbolo
+      function drawVectorForceLabel(ctx, x, y, mainChar, subscript, valueText, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+
+        // Letra principal en cursiva negrita
+        ctx.font = "italic bold 13px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(mainChar, x, y);
+        drawOverVectorArrow(ctx, x, y, mainChar, color);
+
+        let cursorX = x + ctx.measureText(mainChar).width + 1;
+
+        // Subíndice (si existe, por ejemplo 'g' en F_g)
+        if (subscript) {
+          ctx.font = "bold 9.5px 'Segoe UI', Arial, sans-serif";
+          ctx.fillText(subscript, cursorX, y + 3);
+          cursorX += ctx.measureText(subscript).width + 1.5;
+        }
+
+        // Valor numérico en Newton (si está activado)
+        if (valueText) {
+          ctx.font = "bold 12px 'Segoe UI', Arial, sans-serif";
+          ctx.fillText(" (" + valueText + ")", cursorX, y);
+        }
+
+        ctx.restore();
+      }
+
+      // Elementos DOM
+      const densitySIValueEl = document.getElementById("densitySIValue");
+      const densityCGSValueEl = document.getElementById("densityCGSValue");
+      const massReadoutEl = document.getElementById("massReadout");
+      const massGramsReadoutEl = document.getElementById("massGramsReadout");
+      const materialBadgeEl = document.getElementById("materialBadge");
+      const submergedReadoutEl = document.getElementById("submergedReadout");
+      const buoyancyReadoutEl = document.getElementById("buoyancyReadout");
+      const weightReadoutEl = document.getElementById("weightReadout");
+      const normalReadoutEl = document.getElementById("normalReadout");
+      const statusBannerEl = document.getElementById("statusBanner");
+      const btnReset = document.getElementById("btnReset");
+      const btnToggleReadings = document.getElementById("btnToggleReadings");
+      const readingsBody = document.getElementById("readingsBody");
+      const chkVectors = document.getElementById("chkVectors");
+      const chkNormal = document.getElementById("chkNormal");
+      const chkLabels = document.getElementById("chkLabels");
+
+      function updateUI(submergedFrac, buoyancyN, weightN, normalN) {
+        const rhoSI = Math.round(rho * 1000);
+        const massKg = rhoSI * BLOCK_VOLUME;
+        const massG = Math.round(massKg * 1000);
+
+        densitySIValueEl.textContent = rhoSI + " kg/m³";
+        densityCGSValueEl.textContent = "(" + formatComma(rho, 2) + " g/cm³)";
+        massReadoutEl.textContent = "m = " + formatComma(massKg, 3) + " kg";
+        massGramsReadoutEl.textContent = massG + " g";
+
+        if (rho <= 1.0001) {
+          materialBadgeEl.textContent = "Madera";
+          materialBadgeEl.className = "material-pill material-wood";
+        } else {
+          materialBadgeEl.textContent = "Metal";
+          materialBadgeEl.className = "material-pill material-metal";
+        }
+
+        const pct = Math.round(submergedFrac * 100);
+        const vSub10e4 = submergedFrac * 1.0;
+        submergedReadoutEl.innerHTML =
+          pct + " % (" + formatComma(vSub10e4, 2) + " &times; 10<sup>&minus;4</sup> m³)";
+
+        buoyancyReadoutEl.textContent = formatComma(buoyancyN, 2) + " N";
+        weightReadoutEl.textContent = formatComma(weightN, 2) + " N";
+        normalReadoutEl.textContent = formatComma(normalN, 2) + " N";
+
+        if (Math.abs(rho - 1.0) < 0.015) {
+          statusBannerEl.innerHTML =
+            'Flotabilidad neutra (<span class="vec">B</span> + <span class="vec">F</span><sub>g</sub> = <span class="vec vec-zero">0</span>)';
+          statusBannerEl.className = "status-banner status-neutral";
+        } else if (rho < 1.0) {
+          statusBannerEl.innerHTML =
+            'Flotación parcial (<span class="vec">B</span> + <span class="vec">F</span><sub>g</sub> = <span class="vec vec-zero">0</span>)';
+          statusBannerEl.className = "status-banner status-float";
+        } else {
+          statusBannerEl.innerHTML =
+            'Hundido en el fondo (<span class="vec">B</span> + <span class="vec">N</span> + <span class="vec">F</span><sub>g</sub> = <span class="vec vec-zero">0</span>)';
+          statusBannerEl.className = "status-banner status-sink";
+        }
+      }
+
+      // Dibujo de flecha de fuerza azul
+      function drawVectorArrow(x, yStart, yEnd, color) {
+        const dy = yEnd - yStart;
+        if (Math.abs(dy) < 4) return;
+        const dir = dy > 0 ? 1 : -1;
+        const headLen = Math.min(11, Math.abs(dy) * 0.45);
+        const headHalfW = 5.2;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(x, yStart);
+        ctx.lineTo(x, yEnd - dir * (headLen - 1.5));
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, yEnd);
+        ctx.lineTo(x - headHalfW, yEnd - dir * headLen);
+        ctx.lineTo(x + headHalfW, yEnd - dir * headLen);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Dibujo del bloque 3D
+      function drawBlock(cx, bottomPx, isWood) {
+        const w = geom.blockW;
+        const h = geom.blockH;
+        const dx = geom.blockDepthX;
+        const dy = geom.blockDepthY;
+
+        const left = cx - w / 2;
+        const right = cx + w / 2;
+        const top = bottomPx - h;
+        const bottom = bottomPx;
+
+        ctx.save();
+
+        // 1. Cara superior
+        ctx.beginPath();
+        ctx.moveTo(left, top);
+        ctx.lineTo(left + dx, top + dy);
+        ctx.lineTo(right + dx, top + dy);
+        ctx.lineTo(right, top);
+        ctx.closePath();
+
+        if (isWood) {
+          ctx.fillStyle = "#e2aa62";
+        } else {
+          const topGrad = ctx.createLinearGradient(left, top + dy, right + dx, top);
+          topGrad.addColorStop(0, "#cbd5e1");
+          topGrad.addColorStop(1, "#94a3b8");
+          ctx.fillStyle = topGrad;
+        }
+        ctx.fill();
+        ctx.strokeStyle = isWood ? "#7c4a19" : "#475569";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // 2. Cara lateral derecha
+        ctx.beginPath();
+        ctx.moveTo(right, top);
+        ctx.lineTo(right + dx, top + dy);
+        ctx.lineTo(right + dx, bottom + dy);
+        ctx.lineTo(right, bottom);
+        ctx.closePath();
+
+        if (isWood) {
+          ctx.fillStyle = "#b57632";
+        } else {
+          const sideGrad = ctx.createLinearGradient(right, top, right + dx, bottom);
+          sideGrad.addColorStop(0, "#7c8b9e");
+          sideGrad.addColorStop(1, "#526071");
+          ctx.fillStyle = sideGrad;
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // 3. Cara frontal
+        ctx.beginPath();
+        ctx.rect(left, top, w, h);
+
+        if (isWood) {
+          const woodGrad = ctx.createLinearGradient(left, top, right, bottom);
+          woodGrad.addColorStop(0, "#d49449");
+          woodGrad.addColorStop(0.5, "#c68236");
+          woodGrad.addColorStop(1, "#b8732a");
+          ctx.fillStyle = woodGrad;
+        } else {
+          const metalGrad = ctx.createLinearGradient(left, top, right, bottom);
+          metalGrad.addColorStop(0, "#9aa5b4");
+          metalGrad.addColorStop(0.35, "#cbd5e1");
+          metalGrad.addColorStop(0.7, "#7b8794");
+          metalGrad.addColorStop(1, "#616e7c");
+          ctx.fillStyle = metalGrad;
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Detalle de textura (vetas de madera o reflejo metálico)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left + 1, top + 1, w - 2, h - 2);
+        ctx.clip();
+
+        if (isWood) {
+          ctx.strokeStyle = "rgba(101, 56, 14, 0.34)";
+          ctx.lineWidth = 1.1;
+          for (let i = 0; i < 4; i++) {
+            const wy = top + 4 + i * 5;
+            ctx.beginPath();
+            ctx.moveTo(left, wy);
+            ctx.bezierCurveTo(
+              left + w * 0.35, wy - 1.8,
+              left + w * 0.65, wy + 1.8,
+              right, wy - 0.5
+            );
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(left + 5, bottom);
+          ctx.lineTo(left + 15, top);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // Deslizador vertical de densidad
+      function drawDensitySlider() {
+        const sx = geom.sliderX;
+        const topY = geom.sliderTopY;
+        const botY = geom.sliderBottomY;
+        const trackH = botY - topY;
+
+        ctx.save();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "bold 13px 'Segoe UI', Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Densidad", sx, topY - 40);
+        ctx.font = "11.5px 'Segoe UI', Arial, sans-serif";
+        ctx.fillStyle = "#475569";
+        ctx.fillText("(g/cm³)", sx, topY - 25);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.roundRect(sx - 2.5, topY, 5, trackH, 2.5);
+        ctx.fill();
+
+        const ticks = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
+        ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+        ctx.textAlign = "left";
+
+        ticks.forEach((val) => {
+          const frac = (val - MIN_RHO) / (MAX_RHO - MIN_RHO);
+          const ty = topY + frac * trackH;
+          const isWaterRef = Math.abs(val - 1.0) < 0.01;
+
+          ctx.strokeStyle = isWaterRef ? "#0284c7" : "#64748b";
+          ctx.lineWidth = isWaterRef ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(sx + 8, ty);
+          ctx.lineTo(sx + (isWaterRef ? 18 : 14), ty);
+          ctx.stroke();
+
+          ctx.fillStyle = isWaterRef ? "#0369a1" : "#334155";
+          ctx.font = isWaterRef ? "bold 11.5px 'Segoe UI', Arial, sans-serif" : "11px 'Segoe UI', Arial, sans-serif";
+          ctx.fillText(formatComma(val, 1), sx + 21, ty + 3.5);
+        });
+
+        const currentFrac = (rho - MIN_RHO) / (MAX_RHO - MIN_RHO);
+        const knobY = topY + currentFrac * trackH;
+
+        ctx.shadowColor = "rgba(15, 23, 42, 0.28)";
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1.5;
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sx - 15, knobY - 7);
+        ctx.lineTo(sx + 3, knobY - 7);
+        ctx.lineTo(sx + 10, knobY);
+        ctx.lineTo(sx + 3, knobY + 7);
+        ctx.lineTo(sx - 15, knobY + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Renderizado completo
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const cx = geom.vesselCenterX;
+        const topY = geom.vesselTopY;
+        const botY = geom.vesselBottomY;
+        const topHW = geom.topHalfW;
+        const botHW = geom.bottomHalfW;
+        const ry = geom.perspectiveRy;
+
+        // Cálculos físicos
+        let submergedFrac = 0;
+        let hWater = BASE_WATER_DEPTH;
+
+        for (let iter = 0; iter < 3; iter++) {
+          const depthSub = Math.max(0, Math.min(1, hWater - yBottom));
+          submergedFrac = depthSub;
+          hWater = BASE_WATER_DEPTH + submergedFrac * AREA_RATIO;
+        }
+
+        const waterSurfaceY = unitToCanvasY(hWater);
+        const waterHW = getHalfWidthAtY(waterSurfaceY);
+        const blockBottomPx = unitToCanvasY(yBottom);
+
+        // 1. Parte trasera del borde superior del vaso
+        ctx.save();
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, topY, topHW, ry * 0.65, 0, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Cuerpo del agua (parte posterior)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - waterHW, waterSurfaceY);
+        ctx.lineTo(cx - botHW, botY);
+        ctx.ellipse(cx, botY, botHW, ry * 0.72, 0, Math.PI, 0, true);
+        ctx.lineTo(cx + waterHW, waterSurfaceY);
+        ctx.closePath();
+
+        const waterGrad = ctx.createLinearGradient(cx - topHW, waterSurfaceY, cx + topHW, botY);
+        waterGrad.addColorStop(0, "rgba(186, 230, 253, 0.56)");
+        waterGrad.addColorStop(0.5, "rgba(125, 211, 252, 0.48)");
+        waterGrad.addColorStop(1, "rgba(56, 189, 248, 0.58)");
+        ctx.fillStyle = waterGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Elipse del fondo del vaso
+        ctx.save();
+        ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.strokeStyle = "#78889b";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, botY, botHW, ry * 0.72, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Bloque 3D
+        const isWood = rho <= 1.0001;
+        drawBlock(cx, blockBottomPx, isWood);
+
+        // 5. Superficie libre del agua (menisco elíptico)
+        ctx.save();
+        ctx.fillStyle = "rgba(224, 242, 254, 0.62)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, waterSurfaceY, waterHW, ry * 0.62, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ondas superficiales al entrar/salir el bloque
+        ripples.forEach((r) => {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${r.alpha})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(cx, waterSurfaceY, r.rx, r.rx * 0.22, 0, 0, 2 * Math.PI);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // 6. Paredes de vidrio del vaso
+        ctx.save();
+        const glassWallGrad = ctx.createLinearGradient(cx - topHW, 0, cx + topHW, 0);
+        glassWallGrad.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+        glassWallGrad.addColorStop(0.14, "rgba(255, 255, 255, 0.05)");
+        glassWallGrad.addColorStop(0.86, "rgba(255, 255, 255, 0.04)");
+        glassWallGrad.addColorStop(1, "rgba(255, 255, 255, 0.34)");
+
+        ctx.beginPath();
+        ctx.moveTo(cx - topHW, topY);
+        ctx.lineTo(cx - botHW, botY);
+        ctx.ellipse(cx, botY, botHW, ry * 0.72, 0, Math.PI, 0, true);
+        ctx.lineTo(cx + topHW, topY);
+        ctx.ellipse(cx, topY, topHW, ry * 0.65, 0, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fillStyle = glassWallGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = "#78889b";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx - topHW, topY);
+        ctx.lineTo(cx - botHW, botY);
+        ctx.moveTo(cx + topHW, topY);
+        ctx.lineTo(cx + botHW, botY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, topY, topHW, ry * 0.65, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        // 7. Etiqueta "Densidad aproximada del H2O = 1000 kg/m³ (1,0 g/cm³)"
+        ctx.save();
+        const labelX = 12;
+        const labelY = 318;
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "600 11.5px 'Segoe UI', Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("Densidad aproximada del", labelX, labelY);
+        ctx.fillText("H₂O = 1000 kg/m³ (1,0 g/cm³)", labelX, labelY + 15);
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(labelX + 108, labelY - 6);
+        ctx.lineTo(cx - waterHW + 14, waterSurfaceY + 55);
+        ctx.stroke();
+        ctx.restore();
+
+        // 8. Cálculo de fuerzas en Newton (SI) y vectores
+        const rhoSI = rho * 1000;
+        const buoyancyN = RHO_WATER_SI * (submergedFrac * BLOCK_VOLUME) * GRAVITY;
+        const weightN = rhoSI * BLOCK_VOLUME * GRAVITY;
+        const onBottom = yBottom <= 0.002 && weightN > buoyancyN;
+        const normalN = onBottom ? Math.max(0, weightN - buoyancyN) : 0;
+
+        const blockCenterY = blockBottomPx - geom.blockH / 2;
+        const scalePxPerNewton = 40 / MAX_BUOYANCY_N;
+        const vecColor = "#1a56db";
+        const normalColor = "#047857";
+
+        if (showVectors) {
+          // Vector Empuje (hacia arriba desde el centro del bloque)
+          if (buoyancyN > 0.005) {
+            const bLen = buoyancyN * scalePxPerNewton;
+            drawVectorArrow(cx, blockCenterY, blockCenterY - bLen, vecColor);
+            const bValStr = showVectorLabels ? formatComma(buoyancyN, 2) + " N" : null;
+            drawVectorForceLabel(
+              ctx,
+              cx - 56,
+              blockCenterY - bLen * 0.52,
+              "B",
+              null,
+              bValStr,
+              vecColor
+            );
+          }
+
+          // Vector Peso (hacia abajo desde el centro del bloque)
+          const wLen = weightN * scalePxPerNewton;
+          drawVectorArrow(cx, blockCenterY, blockCenterY + wLen, vecColor);
+          const wValStr = showVectorLabels ? formatComma(weightN, 2) + " N" : null;
+          drawVectorForceLabel(
+            ctx,
+            cx - 64,
+            blockCenterY + wLen * 0.58 + 5,
+            "F",
+            "g",
+            wValStr,
+            vecColor
+          );
+        }
+
+        // Vector Normal (hacia arriba desde la base en el fondo)
+        if (showNormal && normalN > 0.005) {
+          const nLen = normalN * scalePxPerNewton;
+          const nx = cx + 16;
+          drawVectorArrow(nx, blockBottomPx, blockBottomPx - nLen, normalColor);
+          const nValStr = showVectorLabels ? formatComma(normalN, 2) + " N" : null;
+          drawVectorForceLabel(
+            ctx,
+            nx + 8,
+            blockBottomPx - nLen * 0.5 + 4,
+            "N",
+            null,
+            nValStr,
+            normalColor
+          );
+        }
+
+        // 9. Deslizador lateral
+        drawDensitySlider();
+
+        // 10. Actualizar panel numérico
+        updateUI(submergedFrac, buoyancyN, weightN, normalN);
+      }
+
+      // Bucle de física (integración Euler semi-implícita amortiguada)
+      let lastTime = performance.now();
+
+      function stepPhysics(now) {
+        const dt = Math.min(0.032, (now - lastTime) / 1000);
+        lastTime = now;
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          ripples[i].rx += 24 * dt;
+          ripples[i].alpha -= 0.7 * dt;
+          if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+        }
+
+        if (!isDraggingBlock) {
+          let hWater = BASE_WATER_DEPTH;
+          for (let i = 0; i < 2; i++) {
+            const sub = Math.max(0, Math.min(1, hWater - yBottom));
+            hWater = BASE_WATER_DEPTH + sub * AREA_RATIO;
+          }
+          const subFrac = Math.max(0, Math.min(1, hWater - yBottom));
+
+          if ((prevSubmerged === 0 && subFrac > 0) || (prevSubmerged > 0 && subFrac === 0)) {
+            ripples.push({ rx: geom.blockW * 0.45, alpha: 0.75 });
+          }
+          prevSubmerged = subFrac;
+
+          const gEff = 28.0;
+          const acc = ((RHO_WATER_REL * subFrac - rho) / rho) * gEff;
+          const damping = 5.5 + 6.5 * subFrac;
+
+          vy += acc * dt;
+          vy *= Math.exp(-damping * dt);
+          yBottom += vy * dt;
+
+          if (yBottom < 0) {
+            yBottom = 0;
+            if (vy < 0) vy = 0;
+          }
+
+          const maxTop = VESSEL_DEPTH - 1.1;
+          if (yBottom > maxTop) {
+            yBottom = maxTop;
+            if (vy > 0) vy = 0;
+          }
+        }
+
+        render();
+        requestAnimationFrame(stepPhysics);
+      }
+
+      // Interacción con ratón y pantalla táctil
+      function getPointerPos(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      }
+
+      function setDensityFromSliderY(py) {
+        const clampedY = Math.max(geom.sliderTopY, Math.min(geom.sliderBottomY, py));
+        const frac = (clampedY - geom.sliderTopY) / (geom.sliderBottomY - geom.sliderTopY);
+        const rawRho = MIN_RHO + frac * (MAX_RHO - MIN_RHO);
+        rho = Math.round(rawRho * 20) / 20;
+      }
+
+      function onPointerDown(evt) {
+        const pos = getPointerPos(evt);
+
+        if (
+          Math.abs(pos.x - geom.sliderX) <= 32 &&
+          pos.y >= geom.sliderTopY - 14 &&
+          pos.y <= geom.sliderBottomY + 14
+        ) {
+          isDraggingSlider = true;
+          setDensityFromSliderY(pos.y);
+          evt.preventDefault();
+          return;
+        }
+
+        const blockBottomPx = unitToCanvasY(yBottom);
+        const blockTopPx = blockBottomPx - geom.blockH;
+        if (
+          Math.abs(pos.x - geom.vesselCenterX) <= geom.blockW * 0.72 &&
+          pos.y >= blockTopPx - 12 &&
+          pos.y <= blockBottomPx + 10
+        ) {
+          isDraggingBlock = true;
+          vy = 0;
+          dragOffsetY = pos.y - blockBottomPx;
+          evt.preventDefault();
+        }
+      }
+
+      function onPointerMove(evt) {
+        const pos = getPointerPos(evt);
+
+        if (isDraggingSlider) {
+          setDensityFromSliderY(pos.y);
+          evt.preventDefault();
+          return;
+        }
+
+        if (isDraggingBlock) {
+          const targetBottomPx = pos.y - dragOffsetY;
+          let targetY = canvasToUnitY(targetBottomPx);
+          targetY = Math.max(0, Math.min(VESSEL_DEPTH - 1.15, targetY));
+          yBottom = targetY;
+          vy = 0;
+          evt.preventDefault();
+        }
+      }
+
+      function onPointerUp() {
+        isDraggingSlider = false;
+        isDraggingBlock = false;
+      }
+
+      canvas.addEventListener("mousedown", onPointerDown);
+      window.addEventListener("mousemove", onPointerMove);
+      window.addEventListener("mouseup", onPointerUp);
+
+      canvas.addEventListener("touchstart", onPointerDown, { passive: false });
+      window.addEventListener("touchmove", onPointerMove, { passive: false });
+      window.addEventListener("touchend", onPointerUp);
+
+      document.querySelectorAll(".btn-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          rho = parseFloat(btn.getAttribute("data-rho"));
+        });
+      });
+
+      btnReset.addEventListener("click", () => {
+        rho = 0.5;
+        vy = 0;
+        yBottom = getEquilibriumY(rho);
+        ripples = [];
+      });
+
+      btnToggleReadings.addEventListener("click", () => {
+        const isHidden = readingsBody.classList.toggle("hidden");
+        btnToggleReadings.textContent = isHidden ? "Mostrar" : "Ocultar";
+      });
+
+      chkVectors.addEventListener("change", () => {
+        showVectors = chkVectors.checked;
+      });
+      chkNormal.addEventListener("change", () => {
+        showNormal = chkNormal.checked;
+      });
+      chkLabels.addEventListener("change", () => {
+        showVectorLabels = chkLabels.checked;
+      });
+
+      requestAnimationFrame(stepPhysics);
+    })();
+  </script>
+</body>
+</html>
